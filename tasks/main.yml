@@ -115,20 +115,8 @@
         else ''
       }}
 
-- name: Configure registry auth from pull secret dict
-  when: roxagent_registry_auth | length > 0
-  block:
-    - name: Write registry auth file from pull secret
-      ansible.builtin.template:
-        src: containers-auth.json.j2
-        dest: "{{ roxagent_auth_file }}"
-        owner: root
-        group: root
-        mode: "0600"
-
 - name: Configure registry auth from username and password
   when:
-    - roxagent_registry_auth | length == 0
     - roxagent_registry_username | length > 0
     - roxagent_registry_password | length > 0
   block:
@@ -156,7 +144,7 @@
   ansible.builtin.fail:
     msg: >-
       Registry authentication is required. Attach an AAP credential of type
-      "Podman Image Registry" to the job template, or set roxagent_registry_auth or
+      "Podman Image Registry" to the job template, or set
       roxagent_registry_username/roxagent_registry_password.
   when: not roxagent_auth_stat.stat.exists
 

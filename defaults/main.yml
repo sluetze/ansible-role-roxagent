@@ -6,10 +6,6 @@ roxagent_auth_file: /etc/containers/auth.json
 roxagent_state_dir: /etc/roxagent
 roxagent_state_image_file: "{{ roxagent_state_dir }}/image"
 
-# Preferred: full auth dict (e.g. decoded .dockerconfigjson from pull secret).
-roxagent_registry_auth: {}
-
-# Fallback when roxagent_registry_auth is empty.
 roxagent_registry_host: registry.redhat.io
 roxagent_registry_username: ""
 roxagent_registry_password: ""

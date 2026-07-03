@@ -4,7 +4,7 @@ Ansible role to install and configure the [RHACS roxagent](https://docs.redhat.c
 
 The role deploys Podman Quadlet units (`roxagent.image`, `roxagent.container`) and a systemd timer for periodic scans. It supports:
 
-- Registry authentication via Ansible variables, pull secrets, or AAP Podman Image Registry credentials
+- Registry authentication via Ansible variables or AAP Podman Image Registry credentials
 - SSH to KubeVirt VMs on the pod network through `virtctl port-forward` (for Ansible Automation Platform job templates)
 - Local installation on the target host (no virtctl transport)
 
@@ -24,7 +24,6 @@ See [defaults/main.yml](defaults/main.yml) for the full list. Common variables:
 |----------|---------|-------------|
 | `roxagent_rhacs_image` | `registry.redhat.io/advanced-cluster-security/rhacs-main-rhel9:4.11.0` | RHACS container image |
 | `roxagent_registry_username` / `roxagent_registry_password` | `""` | Registry credentials |
-| `roxagent_registry_auth` | `{}` | Full pull-secret auth dict (alternative to username/password) |
 | `roxagent_virtctl_ssh` | `true` | Route SSH through virtctl for pod-network VMs, or VMs on another Cluster then AAP |
 | `roxagent_run_initial_scan` | `true` | Start an initial scan after configuration |
 | `roxagent_dnf_seed_history` | `true` | Run `dnf update` when DNF package transaction history is empty |

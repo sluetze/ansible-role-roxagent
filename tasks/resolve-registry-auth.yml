@@ -5,7 +5,6 @@
 
 - name: Resolve registry credentials from AAP env injection
   when:
-    - roxagent_registry_auth | default({}) | length == 0
     - roxagent_registry_username | default('') | length == 0
     - lookup('ansible.builtin.env', 'PODMAN_IMAGE_REGISTRY_USERNAME', default='') | length > 0
     - lookup('ansible.builtin.env', 'PODMAN_IMAGE_REGISTRY_PASSWORD', default='') | length > 0
