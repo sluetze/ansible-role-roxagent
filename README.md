@@ -10,6 +10,7 @@ The role deploys Podman Quadlet units (`roxagent.image`, `roxagent.container`) a
 
 ## Requirements
 
+- Ansible collection [containers.podman](https://galaxy.ansible.com/ui/repo/published/containers/podman/)
 - Red Hat Enterprise Linux 9 or 10 with an active subscription
 - Podman (installed by the role when missing)
 - At least one DNF package transaction on the host (`/var/lib/dnf/history.sqlite`) for repo-to-package mapping; the role runs `dnf update` via handler when no package history exists yet (common on RHEL 10 image-based VMs)
