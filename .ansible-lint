@@ -1,0 +1,15 @@
+---
+profile: production
+
+exclude_paths:
+  - .github/
+  - molecule/
+
+write_list:
+  - none
+
+# Galaxy meta platform schema in ansible-lint lags behind RHEL 9/10 support.
+skip_list:
+  - package-latest
+  - schema[meta]
+  - yaml[line-length]

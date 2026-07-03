@@ -1,0 +1,11 @@
+---
+- name: Converge
+  hosts: all
+  vars:
+    roxagent_virtctl_ssh: false
+    roxagent_run_initial_scan: false
+    roxagent_dnf_seed_history: false
+    roxagent_registry_username: ""
+    roxagent_registry_password: ""
+  roles:
+    - role: "{{ lookup('ansible.builtin.env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"

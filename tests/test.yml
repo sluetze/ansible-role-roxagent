@@ -6,4 +6,4 @@
   vars:
     roxagent_virtctl_ssh: false
   roles:
-    - role: sluetze.roxagent
+    - role: ansible-role-roxagent
