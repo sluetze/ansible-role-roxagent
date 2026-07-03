@@ -1,0 +1,69 @@
+---
+- name: Prepare
+  hosts: all
+  vars:
+    roxagent_rhacs_image: registry.redhat.io/advanced-cluster-security/rhacs-main-rhel9:4.11.0
+  tasks:
+    - name: Install subscription-manager stub for CI
+      ansible.builtin.copy:
+        dest: /usr/local/bin/subscription-manager
+        owner: root
+        group: root
+        mode: "0755"
+        content: |
+          #!/bin/bash
+          case "$1" in
+            status)
+              exit 0
+              ;;
+          esac
+          if [ -x /usr/bin/subscription-manager ]; then
+            exec /usr/bin/subscription-manager "$@"
+          fi
+          echo "subscription-manager stub: unsupported argument '$1'" >&2
+          exit 1
+
+    - name: Create virtio-vsock stub for CI
+      ansible.builtin.file:
+        path: /dev/vsock
+        state: touch
+        mode: "0666"
+
+    - name: Ensure roxagent state directory exists
+      ansible.builtin.file:
+        path: /etc/roxagent
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Seed deployed image state to skip registry pull in CI
+      ansible.builtin.copy:
+        dest: /etc/roxagent/image
+        content: "{{ roxagent_rhacs_image }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Ensure containers config directory exists
+      ansible.builtin.file:
+        path: /etc/containers
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Create registry auth file for CI
+      ansible.builtin.copy:
+        dest: /etc/containers/auth.json
+        content: |
+          {
+            "auths": {
+              "registry.redhat.io": {
+                "auth": "Y2k6Y2k="
+              }
+            }
+          }
+        owner: root
+        group: root
+        mode: "0600"

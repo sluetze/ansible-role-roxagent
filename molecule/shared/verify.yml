@@ -1,0 +1,61 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: Check roxagent Quadlet image unit is deployed
+      ansible.builtin.stat:
+        path: /etc/containers/systemd/roxagent.image
+      register: roxagent_image_unit
+
+    - name: Assert roxagent Quadlet image unit exists
+      ansible.builtin.assert:
+        that:
+          - roxagent_image_unit.stat.exists
+          - roxagent_image_unit.stat.isreg
+
+    - name: Check roxagent Quadlet container unit is deployed
+      ansible.builtin.stat:
+        path: /etc/containers/systemd/roxagent.container
+      register: roxagent_container_unit
+
+    - name: Assert roxagent Quadlet container unit exists
+      ansible.builtin.assert:
+        that:
+          - roxagent_container_unit.stat.exists
+          - roxagent_container_unit.stat.isreg
+
+    - name: Check roxagent timer unit is deployed
+      ansible.builtin.stat:
+        path: /etc/systemd/system/roxagent.timer
+      register: roxagent_timer_unit
+
+    - name: Assert roxagent timer unit exists
+      ansible.builtin.assert:
+        that:
+          - roxagent_timer_unit.stat.exists
+          - roxagent_timer_unit.stat.isreg
+
+    - name: Check roxagent timer is enabled
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-enabled
+          - roxagent.timer
+      register: roxagent_timer_enabled
+      changed_when: false
+
+    - name: Assert roxagent timer is enabled
+      ansible.builtin.assert:
+        that:
+          - roxagent_timer_enabled.stdout == "enabled"
+
+    - name: Read deployed roxagent image state
+      ansible.builtin.slurp:
+        src: /etc/roxagent/image
+      register: roxagent_image_state
+
+    - name: Assert deployed image state is recorded
+      ansible.builtin.assert:
+        that:
+          - roxagent_image_state.content is defined
+          - (roxagent_image_state.content | b64decode | trim) | length > 0

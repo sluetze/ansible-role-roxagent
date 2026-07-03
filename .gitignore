@@ -1,2 +1,6 @@
 *.retry
 .ansible/
+.molecule/
+.cache/
+collections/
+roles/
