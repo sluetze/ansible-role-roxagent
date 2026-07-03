@@ -26,7 +26,74 @@ See [defaults/main.yml](defaults/main.yml) for the full list. Common variables:
 | `roxagent_registry_username` / `roxagent_registry_password` | `""` | Registry credentials |
 | `roxagent_virtctl_ssh` | `true` | Route SSH through virtctl for pod-network VMs, or VMs on another Cluster then AAP |
 | `roxagent_run_initial_scan` | `true` | Start an initial scan after configuration |
+| `roxagent_verbose` | `false` | Append `--verbose` to the roxagent Quadlet `Exec` line (scan output goes to journald) |
 | `roxagent_dnf_seed_history` | `true` | Run `dnf update` when DNF package transaction history is empty |
+
+## Verbose mode and journald
+
+When `roxagent_verbose: true`, the Quadlet unit runs:
+
+```ini
+Exec=--host-path /host --verbose
+```
+
+Podman Quadlet uses the `journald` log driver by default, so roxagent stdout and stderr are written to the journal for `roxagent.service`. No extra files are created on the host.
+
+### View the latest scan
+
+```bash
+journalctl -u roxagent.service -b --no-pager
+```
+
+### Extract the verbose JSON index report
+
+Save journal output and extract the first valid JSON object (the verbose index report wraps `indexReport` and `discoveredData`):
+
+```bash
+journalctl -u roxagent.service -b -o cat --no-pager \
+  | python3 -c "
+import sys, json
+lines = sys.stdin.readlines()
+for i, line in enumerate(lines):
+    if line.lstrip().startswith('{'):
+        blob = ''.join(lines[i:])
+        for end in range(len(blob), 0, -1):
+            try:
+                json.loads(blob[:end])
+                sys.stdout.write(blob[:end])
+                break
+            except json.JSONDecodeError:
+                pass
+        break
+" > verbose-output.json
+```
+
+Validate and inspect:
+
+```bash
+jq . verbose-output.json
+jq '.indexReport.indexV4.contents.packagesDEPRECATED | length' verbose-output.json
+```
+
+### Extract roxagent log lines (stderr)
+
+```bash
+journalctl -u roxagent.service -b --no-pager -o cat \
+  | grep -E '^(virtualmachines/|main:|Error:|WARN )' \
+  > verbose-output.stderr
+```
+
+### Extract output from a specific scan
+
+When multiple scans ran in the same boot, narrow by time:
+
+```bash
+journalctl -u roxagent.service \
+  --since "2026-07-03 09:35:00" --until "2026-07-03 09:36:00" \
+  -o cat --no-pager
+```
+
+Journal retention follows host `journald` settings (`/etc/systemd/journald.conf`). Export promptly if you need long-lived artifacts.
 
 ## Example Playbook
 

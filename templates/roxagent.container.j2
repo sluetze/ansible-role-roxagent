@@ -8,7 +8,7 @@ After=roxagent-prep.service
 # Authenticated pulls are handled by the roxagent.image Quadlet unit.
 Image={{ roxagent_quadlet_image_reference }}
 Pull=never
-Exec=--host-path /host
+Exec=--host-path /host{{ ' --verbose' if roxagent_verbose | bool else '' }}
 Network=host
 
 # Privileged for vsock access
