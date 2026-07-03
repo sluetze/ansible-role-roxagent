@@ -12,6 +12,9 @@ roxagent_registry_password: ""
 
 roxagent_run_initial_scan: true
 
+# Append --verbose to the roxagent Quadlet Exec line (output goes to journald).
+roxagent_verbose: false
+
 # Run dnf update (handler) when no package transactions exist in history.sqlite
 # (makecache alone is not sufficient for roxagent repo-to-package mapping).
 roxagent_dnf_seed_history: true
