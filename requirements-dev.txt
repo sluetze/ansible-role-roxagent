@@ -3,3 +3,7 @@ ansible-lint>=6.22.0
 yamllint>=1.34.0
 molecule>=6.0.0
 molecule-plugins[podman]>=23.0.0
+# cryptography 51+ deprecates DSA at import; ansible-core still imports it in
+# _ssh_agent.py (ansible/ansible#88014). Pin until ansible ships the deferred
+# DSA import (ansible/ansible#88033).
+cryptography>=41,<51
