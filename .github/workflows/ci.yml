@@ -79,4 +79,7 @@ jobs:
           printf '%s\n' '[engine]' 'cgroup_manager = "cgroupfs"' | sudo tee /etc/containers/containers.conf
 
       - name: Run molecule
+        env:
+          # ansible-core still imports DSA for ssh-agent; silence CryptographyDeprecationWarning noise in CI logs.
+          PYTHONWARNINGS: ignore::cryptography.utils.CryptographyDeprecationWarning
         run: molecule test -s ${{ matrix.scenario }}
