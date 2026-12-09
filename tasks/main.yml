@@ -170,22 +170,28 @@
     - roxagent_install
     - roxagent_update
 
-- name: Deploy roxagent-prep systemd unit
-  ansible.builtin.template:
-    src: roxagent-prep.service.j2
-    dest: /etc/systemd/system/roxagent-prep.service
-    owner: root
-    group: root
-    mode: "0644"
-  notify: Roxagent systemd daemon-reload
+- name: Discover optional host paths for Quadlet volume mounts
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ roxagent_optional_host_paths }}"
+  register: roxagent_optional_host_path_stats
 
-- name: Deploy roxagent timer unit
-  ansible.builtin.template:
-    src: roxagent.timer.j2
-    dest: /etc/systemd/system/roxagent.timer
-    owner: root
-    group: root
-    mode: "0644"
+- name: Collect optional host paths that exist on this guest
+  ansible.builtin.set_fact:
+    roxagent_existing_optional_host_paths: "{{ roxagent_optional_host_path_stats.results | selectattr('stat.exists') | map(attribute='item') | list }}"
+
+- name: Stop and disable legacy RHACS 4.x oneshot timer if present
+  ansible.builtin.systemd:
+    name: roxagent.timer
+    enabled: false
+    state: stopped
+  failed_when: false
+
+- name: Remove legacy RHACS 4.x oneshot units
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ roxagent_legacy_unit_paths }}"
   notify: Roxagent systemd daemon-reload
 
 - name: Deploy roxagent Quadlet image unit
@@ -197,7 +203,7 @@
     mode: "0644"
   notify:
     - Roxagent systemd daemon-reload
-    - Roxagent run scan
+    - Roxagent restart service
 
 - name: Deploy roxagent Quadlet container unit
   ansible.builtin.template:
@@ -208,7 +214,7 @@
     mode: "0644"
   notify:
     - Roxagent systemd daemon-reload
-    - Roxagent run scan
+    - Roxagent restart service
 
 - name: Restore SELinux contexts on roxagent unit files
   ansible.builtin.command:
@@ -216,8 +222,6 @@
       - restorecon
       - -Rv
       - /etc/containers/systemd/
-      - /etc/systemd/system/roxagent.timer
-      - /etc/systemd/system/roxagent-prep.service
   changed_when: false
   failed_when: false
 
@@ -229,12 +233,15 @@
     group: root
     mode: "0644"
 
-- name: Flush handlers before enabling timer
+- name: Flush handlers before starting service
   ansible.builtin.meta: flush_handlers
 
-- name: Enable and start roxagent timer
+# Quadlet generates the unit under /run/systemd/generator/; WantedBy in the
+# container file attaches it at boot. systemctl enable is rejected for generated
+# units, so start the service directly after daemon-reload.
+- name: Start roxagent service
   ansible.builtin.systemd:
-    name: roxagent.timer
-    enabled: true
+    name: roxagent.service
     state: started
     daemon_reload: true
+  when: roxagent_run_initial_scan | bool

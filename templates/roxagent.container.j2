@@ -1,15 +1,15 @@
 [Unit]
 Description=StackRox VM Agent Container
-# Copy RPM database before starting (SQLite WAL requires writable access)
-Requires=roxagent-prep.service
-After=roxagent-prep.service
 
 [Container]
 # Authenticated pulls are handled by the roxagent.image Quadlet unit.
 Image={{ roxagent_quadlet_image_reference }}
 Pull=never
-Exec=--host-path /host{{ ' --verbose' if roxagent_verbose | bool else '' }}
+# RHACS 5.0+ pull mode: listen on VSOCK; Sensor scrapes index reports.
+Exec=serve --host-path {{ roxagent_host_path }} --port {{ roxagent_vsock_port }} --rescan-interval {{ roxagent_rescan_interval }}
 Network=host
+# Pass NOTIFY_SOCKET so roxagent can READY=1 after VSOCK listen.
+Notify=true
 
 # Privileged for vsock access
 # Use PodmanArgs for entrypoint (RHEL 8 Quadlet doesn't support Entrypoint key)
@@ -17,20 +17,18 @@ Network=host
 SecurityLabelDisable=true
 PodmanArgs=--privileged --user root --entrypoint /stackrox/bin/roxagent --device /dev/vsock
 
-# Mount copied RPM database (writable for SQLite WAL) and host config files (read-only)
-Volume=/tmp/roxagent-rpm:/host/var/lib/rpm:rw
-Volume=/etc/yum.repos.d:/host/etc/yum.repos.d:ro
-Volume=/etc/os-release:/host/etc/os-release:ro
-Volume=/etc/redhat-release:/host/etc/redhat-release:ro
-Volume=/etc/system-release-cpe:/host/etc/system-release-cpe:ro
-# DNF cache and state for repo-to-package mapping
-Volume=/var/cache/dnf:/host/var/cache/dnf:ro
-Volume=/var/lib/dnf:/host/var/lib/dnf:ro
-Volume=/etc/pki/entitlement:/host/etc/pki/entitlement:ro
+# Live RPM DB (read-only): claircore spools to a temp file before opening SQLite,
+# so host WAL sidecars are never written. DNF history mounts stay read-only too.
+Volume=/var/lib/rpm:{{ roxagent_host_path }}/var/lib/rpm:ro
+{% for host_path in roxagent_existing_optional_host_paths %}
+Volume={{ host_path }}:{{ roxagent_host_path }}{{ host_path }}:ro
+{% endfor %}
 
 [Service]
-Type=oneshot
+Restart=on-failure
+RestartSec=10s
+# First pull of the main image can take minutes; systemd's 90s default would kill Type=notify start.
 TimeoutStartSec={{ roxagent_service_timeout_start_sec }}
 
 [Install]
-WantedBy=
+WantedBy=multi-user.target

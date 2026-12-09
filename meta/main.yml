@@ -4,8 +4,8 @@ galaxy_info:
   role_name: roxagent
   author: sluetze
   description: >-
-    Install and configure RHACS roxagent for vulnerability scanning on RHEL 9 and
-    RHEL 10 virtual machines on OpenShift Virtualization (KubeVirt).
+    Install and configure RHACS 5.0+ roxagent (serve / VSOCK pull mode) for
+    vulnerability scanning on RHEL 9 and RHEL 10 VMs on OpenShift Virtualization.
   license: MIT
   min_ansible_version: "2.14"
   platforms:

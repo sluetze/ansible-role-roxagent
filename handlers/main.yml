@@ -9,8 +9,8 @@
   ansible.builtin.systemd:
     daemon_reload: true
 
-- name: Roxagent run scan
+- name: Roxagent restart service
   ansible.builtin.systemd:
     name: roxagent.service
-    state: started
+    state: restarted
   when: roxagent_run_initial_scan | bool
