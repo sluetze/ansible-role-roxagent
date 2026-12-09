@@ -45,6 +45,8 @@ roxagent_optional_host_paths:
   - /etc/os-release
   - /etc/redhat-release
   - /etc/system-release-cpe
+  # Needed for subscription/activation discovery (roxagent discovery.go).
+  - /etc/pki/entitlement
   - /var/cache/dnf
   - /var/lib/dnf
   - /usr/lib/sysimage/libdnf5
