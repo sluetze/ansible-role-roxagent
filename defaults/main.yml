@@ -1,6 +1,7 @@
 ---
 # RHACS container image (independent of host RHEL major version).
-roxagent_rhacs_image: registry.redhat.io/advanced-cluster-security/rhacs-main-rhel9:4.11.0
+# Match the Secured Cluster / Central version (RHACS 5.0.x).
+roxagent_rhacs_image: registry.redhat.io/advanced-cluster-security/rhacs-main-rhel9:5.0.1
 
 roxagent_auth_file: /etc/containers/auth.json
 roxagent_state_dir: /etc/roxagent
@@ -10,25 +11,49 @@ roxagent_registry_host: registry.redhat.io
 roxagent_registry_username: ""
 roxagent_registry_password: ""
 
+# Start (or restart) roxagent.service after unit deploy so the agent scans and
+# listens on VSOCK immediately. Set false when only refreshing units.
 roxagent_run_initial_scan: true
 
-# Append --verbose to the roxagent Quadlet Exec line (output goes to journald).
-roxagent_verbose: false
+# Filesystem root visible inside the container for package indexing.
+roxagent_host_path: /host
+
+# VSOCK listen port for Sensor pull-mode scraping (must match Sensor/relay).
+roxagent_vsock_port: 818
+
+# Interval between package rescans (RHACS 5.0 serve mode; range 5m-168h).
+roxagent_rescan_interval: 4h
 
 # Run dnf update (handler) when no package transactions exist in history.sqlite
 # (makecache alone is not sufficient for roxagent repo-to-package mapping).
 roxagent_dnf_seed_history: true
 
-roxagent_timer_on_boot_sec: 5min
-roxagent_timer_on_unit_active_sec: 3h40m
-roxagent_timer_randomized_delay_sec: 40min
-
-roxagent_service_timeout_start_sec: 300
+# Type=notify start can include a cold image pull; keep above systemd default.
+roxagent_service_timeout_start_sec: 600
 
 # Quadlet units: roxagent.image (authenticated pull) + roxagent.container (run).
 roxagent_quadlet_container_path: /etc/containers/systemd/roxagent.container
 roxagent_quadlet_image_path: /etc/containers/systemd/roxagent.image
 roxagent_quadlet_image_reference: roxagent.image
+
+# Optional host bind mounts under --host-path. Missing paths are skipped so
+# Quadlet does not fail on RHEL variants that lack a directory (ROX-34506).
+roxagent_optional_host_paths:
+  - /etc/yum.repos.d
+  - /etc/yum/repos.d
+  - /etc/distro.repos.d
+  - /etc/os-release
+  - /etc/redhat-release
+  - /etc/system-release-cpe
+  - /var/cache/dnf
+  - /var/lib/dnf
+  - /usr/lib/sysimage/libdnf5
+
+# Legacy RHACS 4.x oneshot units removed on upgrade to serve mode.
+roxagent_legacy_unit_paths:
+  - /etc/systemd/system/roxagent.timer
+  - /etc/systemd/system/roxagent-prep.service
+  - /etc/tmpfiles.d/roxagent.conf
 
 # KubeVirt / OpenShift Virtualization SSH via virtctl (AAP runs outside pod network).
 roxagent_virtctl_ssh: true
